@@ -1,0 +1,12 @@
+# pgjdbc carga clases por reflexión (fábricas de sockets, autenticación, tipos).
+-keep class org.postgresql.** { *; }
+-keep class com.ongres.** { *; }
+-dontwarn org.postgresql.**
+-dontwarn com.ongres.**
+-dontwarn javax.naming.**
+-dontwarn org.ietf.jgss.**
+-dontwarn javax.security.auth.**
+-dontwarn java.lang.management.**
+-dontwarn org.osgi.**
+-dontwarn waffle.**
+-dontwarn com.sun.jna.**

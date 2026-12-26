@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest an improvement or new capability for PgSlate
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Target platform
+      options:
+        - Both (Desktop & Android)
+        - Desktop
+        - Android
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What workflow or pain point would this improve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how you envision it working.
+    validations:
+      required: true

@@ -1,0 +1,41 @@
+# Android / Gradle
+build/
+app/build/
+.gradle/
+.kotlin/
+local.properties
+keystore.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.jks
+*.keystore
+.idea/
+*.iml
+captures/
+.cxx/
+
+# Desktop / Tauri / Node / Rust
+node_modules/
+dist/
+dist-ssr/
+target/
+desktop/src-tauri/gen/
+*.local
+.vite/
+*.tsbuildinfo
+
+# Environment / Secrets
+.env
+.env.*
+*.pem
+*.p12
+*.pfx
+
+# Local / OS
+.agents/
+.DS_Store
+Thumbs.db
+*.log

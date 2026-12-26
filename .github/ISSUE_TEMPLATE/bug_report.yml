@@ -1,0 +1,50 @@
+name: Bug report
+description: Report a reproducible bug in PgSlate Desktop or Android
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Desktop (Windows)
+        - Desktop (macOS / Linux)
+        - Android
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: PgSlate version
+      placeholder: "e.g. 0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: postgres_version
+    attributes:
+      label: PostgreSQL server version
+      placeholder: "e.g. 16.4"
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue clearly. Do NOT include real passwords, IPs, or private database names.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open...
+        2. Click...
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
