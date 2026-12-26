@@ -497,7 +497,9 @@ export default function App() {
       );
       if (profileTabs.length === 0) return;
       const isDefaultEmpty =
-        profileTabs.length === 1 && !profileTabs[0].sql.trim() && profileTabs[0].title === "Consulta 1";
+        profileTabs.length === 1 &&
+        !profileTabs[0].sql.trim() &&
+        (profileTabs[0].title === "Consulta 1" || profileTabs[0].title === "Query 1");
       const nextMap = { ...savedSqlMapRef.current };
       if (isDefaultEmpty) {
         delete nextMap[id];
@@ -828,12 +830,12 @@ export default function App() {
   const newSqlTab = (initialSql = "") => {
     setSqlTabs((prev) => {
       const maxN = prev.reduce((acc, t) => {
-        const m = /^Consulta (\d+)$/.exec(t.title);
+        const m = /^(?:Consulta|Query) (\d+)$/.exec(t.title);
         return m ? Math.max(acc, Number(m[1])) : acc;
       }, 0);
       const next: SavedSqlTab = {
         id: crypto.randomUUID(),
-        title: `Consulta ${maxN + 1}`,
+        title: tr(`Consulta ${maxN + 1}`, `Query ${maxN + 1}`),
         sql: initialSql,
         sessionId: activeSessionId,
       };
@@ -1040,7 +1042,11 @@ export default function App() {
                         padding: 0,
                         textAlign: "left",
                       }}
-                      title={`${serverName} (${grp.sessions.length} ${grp.sessions.length === 1 ? "base abierta" : "bases abiertas"})`}
+                      title={`${serverName} (${grp.sessions.length} ${
+                        grp.sessions.length === 1
+                          ? tr("base abierta", "open database")
+                          : tr("bases abiertas", "open databases")
+                      })`}
                     >
                       {srvCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
                       <Server size={12} style={{ flexShrink: 0 }} />
@@ -1066,7 +1072,7 @@ export default function App() {
                           setAddDbSearch("");
                           setAddDbServerId(grp.profile.id);
                         }}
-                        title="Abrir otra base de este servidor en paralelo"
+                        title={tr("Abrir otra base de este servidor en paralelo", "Open another database on this server in parallel")}
                       >
                         <Plus size={12} />
                       </button>
@@ -1238,8 +1244,11 @@ export default function App() {
                                                   }
                                                   title={
                                                     partsOpen
-                                                      ? "Comprimir particiones"
-                                                      : `Desplegar ${parts.length} particiones`
+                                                      ? tr("Comprimir particiones", "Collapse partitions")
+                                                      : tr(
+                                                          `Desplegar ${parts.length} particiones`,
+                                                          `Expand ${parts.length} partitions`,
+                                                        )
                                                   }
                                                   style={{
                                                     border: "none",
@@ -1262,7 +1271,10 @@ export default function App() {
                                                 onClick={() => selectTable(t, undefined, false, s.sessionId)}
                                                 title={
                                                   hasParts
-                                                    ? `${t.schema}.${t.name} (${parts.length} particiones)`
+                                                    ? tr(
+                                                        `${t.schema}.${t.name} (${parts.length} particiones)`,
+                                                        `${t.schema}.${t.name} (${parts.length} partitions)`,
+                                                      )
                                                     : `${t.schema}.${t.name}`
                                                 }
                                               >

@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
+import { trNow } from "./i18n";
 import type {
   ConnectionProfile,
   ConnectionsLayout,
@@ -53,7 +54,7 @@ export function normalizeError(err: unknown): ExplainedError {
   }
   const msg = err instanceof Error ? err.message : String(err);
   return {
-    title: "Algo salió mal",
+    title: trNow("Algo salió mal", "Something went wrong"),
     explanation: msg,
     fix: null,
     code: null,

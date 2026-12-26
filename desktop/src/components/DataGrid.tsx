@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, KeyRound } from "lucide-react";
 import type { ColumnInfo, ResultColumn, RowSort } from "../types";
+import { useI18n } from "../i18n";
 import { CellEditorPopover, type CellAnchorRect } from "./CellEditorPopover";
 
 interface Props {
@@ -44,6 +45,7 @@ export function DataGrid({
   onRevertCell,
   onCopyCell,
 }: Props) {
+  const { tr } = useI18n();
   const visibleCols = hideLastColumn ? columns.slice(0, -1) : columns;
   const holdTimerRef = useRef<number | null>(null);
   const holdTriggeredRef = useRef(false);
@@ -77,7 +79,7 @@ export function DataGrid({
   if (visibleCols.length === 0) {
     return (
       <div style={{ padding: 32, color: "var(--pgs-text-3)", textAlign: "center" }}>
-        Sin columnas que mostrar.
+        {tr("Sin columnas que mostrar.", "No columns to display.")}
       </div>
     );
   }
@@ -142,9 +144,12 @@ export function DataGrid({
                   }}
                   title={
                     canInspectPk
-                      ? `Clic: ordenar · Mantener presionado: relaciones de ${col.name}`
+                      ? tr(
+                          `Clic: ordenar · Mantener presionado: relaciones de ${col.name}`,
+                          `Click: sort · Hold or right-click: relationships for ${col.name}`,
+                        )
                       : onSort
-                        ? `Ordenar por ${col.name}`
+                        ? tr(`Ordenar por ${col.name}`, `Sort by ${col.name}`)
                         : col.name
                   }
                 >
@@ -189,7 +194,7 @@ export function DataGrid({
                   fontFamily: "var(--font-sans)",
                 }}
               >
-                No hay filas que coincidan.
+                {tr("No hay filas que coincidan.", "No matching rows.")}
               </td>
             </tr>
           ) : (
@@ -242,7 +247,14 @@ export function DataGrid({
                 >
                   <td
                     style={{ textAlign: "right", color: "var(--pgs-text-3)", width: 44 }}
-                    title={onInspectRow ? "Mantener presionado o clic derecho: abrir detalle de fila" : undefined}
+                    title={
+                      onInspectRow
+                        ? tr(
+                            "Mantener presionado o clic derecho: abrir detalle de fila",
+                            "Hold or right-click: open row details",
+                          )
+                        : undefined
+                    }
                   >
                     {rowIdx + 1}
                   </td>
@@ -267,7 +279,10 @@ export function DataGrid({
                           .join(" ")}
                         title={
                           cellEditable
-                            ? `${val ?? "NULL"} · Doble clic: editar · Mantener pulsado en la fila: detalle`
+                            ? tr(
+                                `${val ?? "NULL"} · Doble clic: editar · Mantener pulsado en la fila: detalle`,
+                                `${val ?? "NULL"} · Double-click: edit · Hold row: details`,
+                              )
                             : val ?? "NULL"
                         }
                         onDoubleClick={(e) => {

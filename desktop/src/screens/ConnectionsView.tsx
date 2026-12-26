@@ -582,7 +582,10 @@ export function ConnectionsView({
           e.preventDefault();
           openCardMenuAt(c, e.clientX, e.clientY);
         }}
-        title="Doble clic: conectar o explorar · Clic derecho: más acciones"
+        title={tr(
+          "Doble clic: conectar o explorar · Clic derecho: más acciones",
+          "Double-click: connect or browse · Right-click: more actions",
+        )}
       >
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
@@ -593,7 +596,10 @@ export function ConnectionsView({
                 e.preventDefault();
                 setDrag({ kind: "conn", id: c.id, startX: e.clientX, startY: e.clientY, active: false });
               }}
-              title="Arrastra para reordenar o mover a otra carpeta"
+              title={tr(
+                "Arrastra para reordenar o mover a otra carpeta",
+                "Drag to reorder or move to another folder",
+              )}
               style={{ marginLeft: -6, flexShrink: 0 }}
             >
               <GripVertical size={15} />
@@ -622,7 +628,11 @@ export function ConnectionsView({
             {isActive && (
               <span className="pgs-chip pgs-chip-accent">
                 <CheckCircle2 size={12} />
-                <span>{activeSessions.length > 1 ? `${activeSessions.length} activas` : "Activa"}</span>
+                <span>
+                  {activeSessions.length > 1
+                    ? tr(`${activeSessions.length} activas`, `${activeSessions.length} active`)
+                    : tr("Activa", "Active")}
+                </span>
               </span>
             )}
           </div>
@@ -652,7 +662,7 @@ export function ConnectionsView({
                   onClick={() => onFocusSession(s.sessionId)}
                   className="pgs-chip pgs-chip-accent pgs-mono"
                   style={{ cursor: "pointer", border: "1px solid rgba(0, 196, 140, 0.35)", fontSize: 11.5 }}
-                  title={`Explorar ${s.currentDb}`}
+                  title={tr(`Explorar ${s.currentDb}`, `Browse ${s.currentDb}`)}
                 >
                   {s.currentDb}
                 </button>
@@ -1544,7 +1554,10 @@ export function ConnectionsView({
                 <textarea
                   className="pgs-input pgs-mono"
                   style={{ minHeight: 110, padding: "10px 12px", resize: "vertical", fontSize: 12 }}
-                  placeholder='{"format": "pgslate-connections", ...} o postgres://usuario:clave@host:5432/base'
+                  placeholder={tr(
+                    '{"format": "pgslate-connections", ...} o postgres://usuario:clave@host:5432/base',
+                    '{"format": "pgslate-connections", ...} or postgres://user:password@host:5432/database',
+                  )}
                   value={importRaw}
                   onChange={(e) => {
                     setImportRaw(e.target.value);

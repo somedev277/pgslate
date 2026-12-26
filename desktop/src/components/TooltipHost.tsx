@@ -45,10 +45,23 @@ function restoreNativeTitle(el: HTMLElement | null) {
   }
 }
 
+function collectTitleChain(el: HTMLElement): HTMLElement[] {
+  const chain: HTMLElement[] = [];
+  let cur: HTMLElement | null = el;
+  while (cur) {
+    if (cur.hasAttribute("title") || cur.dataset.pgsTitle !== undefined) {
+      chain.push(cur);
+    }
+    cur = cur.parentElement;
+  }
+  return chain;
+}
+
 export function TooltipHost() {
   const [tip, setTip] = useState<ActiveTooltip | null>(null);
   const tipRef = useRef<HTMLDivElement | null>(null);
   const targetRef = useRef<HTMLElement | null>(null);
+  const suppressedRef = useRef<HTMLElement[]>([]);
   const timerRef = useRef<number | null>(null);
   const lastClosedAtRef = useRef<number>(0);
 
@@ -60,24 +73,73 @@ export function TooltipHost() {
       }
     };
 
-    const hide = (restore = true) => {
+    const observer = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (m.type !== "attributes" || m.attributeName !== "title") continue;
+        const el = m.target;
+        if (!(el instanceof HTMLElement)) continue;
+        if (!suppressedRef.current.includes(el)) continue;
+        const nextTitle = el.getAttribute("title");
+        if (nextTitle === null) continue;
+        if (nextTitle.trim().length > 0) {
+          el.dataset.pgsTitle = nextTitle;
+        } else {
+          delete el.dataset.pgsTitle;
+        }
+        el.removeAttribute("title");
+      }
+    });
+
+    const syncSuppressed = (nextChain: HTMLElement[]) => {
+      const prevChain = suppressedRef.current;
+      const unchanged =
+        prevChain.length === nextChain.length &&
+        prevChain.every((el, idx) => el === nextChain[idx]);
+      if (unchanged) {
+        for (const el of nextChain) {
+          suppressNativeTitle(el);
+        }
+        return;
+      }
+
+      observer.disconnect();
+      for (const el of prevChain) {
+        if (!nextChain.includes(el)) {
+          restoreNativeTitle(el);
+        }
+      }
+      suppressedRef.current = nextChain;
+      for (const el of nextChain) {
+        suppressNativeTitle(el);
+        observer.observe(el, { attributes: true, attributeFilter: ["title"] });
+      }
+    };
+
+    const hide = () => {
       clearTimer();
-      const prev = targetRef.current;
-      targetRef.current = null;
-      if (restore) restoreNativeTitle(prev);
       setTip((current) => {
         if (current) lastClosedAtRef.current = performance.now();
         return null;
       });
     };
 
+    const release = () => {
+      hide();
+      targetRef.current = null;
+      if (suppressedRef.current.length > 0) {
+        observer.disconnect();
+        for (const el of suppressedRef.current) {
+          restoreNativeTitle(el);
+        }
+        suppressedRef.current = [];
+      }
+    };
+
     const showFor = (el: HTMLElement, immediate = false) => {
       const text = suppressNativeTitle(el);
       if (!text) return;
 
-      if (targetRef.current && targetRef.current !== el) {
-        restoreNativeTitle(targetRef.current);
-      }
+      syncSuppressed(collectTitleChain(el));
       targetRef.current = el;
       clearTimer();
 
@@ -89,16 +151,16 @@ export function TooltipHost() {
 
       const open = () => {
         if (targetRef.current !== el || !el.isConnected) {
-          hide(true);
+          release();
           return;
         }
         if (document.querySelector(".pgs-select-menu")) {
-          hide(true);
+          hide();
           return;
         }
         const rect = el.getBoundingClientRect();
         if (rect.width === 0 && rect.height === 0) {
-          hide(true);
+          release();
           return;
         }
         const latest = suppressNativeTitle(el) || text;
@@ -121,7 +183,7 @@ export function TooltipHost() {
       if (e.pointerType === "touch") return;
       const el = findTitleTarget(e.target);
       if (!el) {
-        if (targetRef.current) hide(true);
+        if (targetRef.current || suppressedRef.current.length > 0) release();
         return;
       }
       if (el === targetRef.current) return;
@@ -129,10 +191,10 @@ export function TooltipHost() {
     };
 
     const onPointerOut = (e: PointerEvent) => {
-      if (!targetRef.current) return;
+      if (!targetRef.current && suppressedRef.current.length === 0) return;
       const next = findTitleTarget(e.relatedTarget);
       if (next === targetRef.current) return;
-      hide(true);
+      release();
     };
 
     const onFocusIn = (e: FocusEvent) => {
@@ -142,14 +204,16 @@ export function TooltipHost() {
     };
 
     const onFocusOut = () => {
-      if (targetRef.current) hide(true);
+      if (!targetRef.current) return;
+      if (targetRef.current.matches(":hover")) hide();
+      else release();
     };
 
-    const onPointerDown = () => hide(true);
-    const onScroll = () => hide(true);
-    const onBlur = () => hide(true);
+    const onPointerDown = () => hide();
+    const onScroll = () => hide();
+    const onBlur = () => hide();
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") hide(true);
+      if (e.key === "Escape") hide();
     };
 
     document.addEventListener("pointerover", onPointerOver, true);
@@ -162,8 +226,7 @@ export function TooltipHost() {
     window.addEventListener("blur", onBlur);
 
     return () => {
-      clearTimer();
-      restoreNativeTitle(targetRef.current);
+      release();
       document.removeEventListener("pointerover", onPointerOver, true);
       document.removeEventListener("pointerout", onPointerOut, true);
       document.removeEventListener("pointerdown", onPointerDown, true);
