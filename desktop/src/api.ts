@@ -68,21 +68,21 @@ export function normalizeError(err: unknown): ExplainedError {
 
 // --- Demo/Preview fallback when opened in a regular browser ---
 const DEMO_TABLES: TableInfo[] = [
-  { schema: "public", name: "clientes", kind: "table", estRows: 1248, sizeBytes: 421888, comment: "Catálogo principal de clientes" },
-  { schema: "public", name: "pedidos", kind: "table", estRows: 8420, sizeBytes: 2457600, comment: "Órdenes de venta" },
-  { schema: "public", name: "productos", kind: "table", estRows: 342, sizeBytes: 131072, comment: null },
-  { schema: "public", name: "resumen_ventas", kind: "view", estRows: 0, sizeBytes: 0, comment: "Vista mensual" },
+  { schema: "public", name: "customers", kind: "table", estRows: 1248, sizeBytes: 421888, comment: "Primary customer directory" },
+  { schema: "public", name: "orders", kind: "table", estRows: 8420, sizeBytes: 2457600, comment: "Sales orders" },
+  { schema: "public", name: "products", kind: "table", estRows: 342, sizeBytes: 131072, comment: "Product catalog" },
+  { schema: "public", name: "sales_summary", kind: "view", estRows: 0, sizeBytes: 0, comment: "Monthly sales summary" },
   {
-    schema: "auditoria",
-    name: "eventos",
+    schema: "audit",
+    name: "events",
     kind: "partitioned",
     estRows: 52300,
     sizeBytes: 18874368,
-    comment: "Particionada por mes",
+    comment: "Partitioned by month",
     partitions: [
-      { schema: "auditoria", name: "eventos_2026_10", estRows: 17100, sizeBytes: 6160384, bound: "FOR VALUES FROM ('2026-10-01') TO ('2026-11-01')" },
-      { schema: "auditoria", name: "eventos_2026_11", estRows: 18400, sizeBytes: 6684672, bound: "FOR VALUES FROM ('2026-11-01') TO ('2026-12-01')" },
-      { schema: "auditoria", name: "eventos_2026_12", estRows: 16800, sizeBytes: 6029312, bound: "FOR VALUES FROM ('2026-12-01') TO ('2027-01-01')" },
+      { schema: "audit", name: "events_2026_10", estRows: 17100, sizeBytes: 6160384, bound: "FOR VALUES FROM ('2026-10-01') TO ('2026-11-01')" },
+      { schema: "audit", name: "events_2026_11", estRows: 18400, sizeBytes: 6684672, bound: "FOR VALUES FROM ('2026-11-01') TO ('2026-12-01')" },
+      { schema: "audit", name: "events_2026_12", estRows: 16800, sizeBytes: 6029312, bound: "FOR VALUES FROM ('2026-12-01') TO ('2027-01-01')" },
     ],
   },
 ];
@@ -199,7 +199,7 @@ export const api = {
   },
 
   async testConnection(profile: ConnectionProfile): Promise<string> {
-    if (!isTauriRuntime()) return "16.4 (modo vista previa)";
+    if (!isTauriRuntime()) return "16.4 (preview mode)";
     return invoke("test_connection", { profile });
   },
 
@@ -211,10 +211,10 @@ export const api = {
     if (!isTauriRuntime()) {
       return {
         sessionId: sessionId || crypto.randomUUID(),
-        serverVersion: "16.4 (vista previa)",
+        serverVersion: "16.4 (preview)",
         currentDb: dbOverride || profile.database || "postgres",
         databases: [dbOverride || profile.database || "postgres", "demo_staging", "analytics"],
-        schemas: ["public", "auditoria"],
+        schemas: ["public", "audit"],
         tables: DEMO_TABLES,
       };
     }
@@ -229,10 +229,10 @@ export const api = {
     if (!isTauriRuntime()) {
       return {
         sessionId: sessionId || "demo-session",
-        serverVersion: "16.4 (vista previa)",
+        serverVersion: "16.4 (preview)",
         currentDb: database,
         databases: ["demo_app", "demo_staging", "analytics"],
-        schemas: ["public", "auditoria"],
+        schemas: ["public", "audit"],
         tables: DEMO_TABLES,
       };
     }
@@ -258,10 +258,10 @@ export const api = {
     if (!isTauriRuntime()) {
       return {
         sessionId: sessionId || "demo-session",
-        serverVersion: "16.4 (vista previa)",
+        serverVersion: "16.4 (preview)",
         currentDb: "demo_app",
         databases: ["demo_app", "demo_staging", "analytics"],
-        schemas: ["public", "auditoria"],
+        schemas: ["public", "audit"],
         tables: DEMO_TABLES,
       };
     }
@@ -270,20 +270,41 @@ export const api = {
 
   async tableDetail(table: TableInfo, sessionId?: string | null): Promise<TableDetail> {
     if (!isTauriRuntime()) {
+      if (table.name === "orders") {
+        return {
+          table,
+          columns: [
+            { name: "id", type: "bigint", baseType: "int8", notNull: true, default: null, position: 1, identity: true, generated: false, comment: null, isPk: true, fk: null },
+            { name: "customer_id", type: "bigint", baseType: "int8", notNull: true, default: null, position: 2, identity: false, generated: false, comment: null, isPk: false, fk: { constraint: "orders_customer_id_fkey", schema: "public", table: "customers", column: "id" } },
+            { name: "status", type: "character varying(20)", baseType: "varchar", notNull: true, default: "'pending'", position: 3, identity: false, generated: false, comment: null, isPk: false, fk: null },
+            { name: "total", type: "numeric(12,2)", baseType: "numeric", notNull: true, default: "0.00", position: 4, identity: false, generated: false, comment: null, isPk: false, fk: null },
+            { name: "channel", type: "character varying(24)", baseType: "varchar", notNull: true, default: "'web'", position: 5, identity: false, generated: false, comment: null, isPk: false, fk: null },
+            { name: "created_at", type: "timestamp with time zone", baseType: "timestamptz", notNull: true, default: "now()", position: 6, identity: false, generated: false, comment: null, isPk: false, fk: null },
+          ],
+          indexes: [
+            { name: "orders_pkey", definition: "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)", unique: true, primary: true, sizeBytes: 196608 },
+            { name: "orders_customer_id_idx", definition: "CREATE INDEX orders_customer_id_idx ON public.orders USING btree (customer_id)", unique: false, primary: false, sizeBytes: 131072 },
+          ],
+          constraints: [
+            { name: "orders_pkey", type: "p", typeLabel: "Primary key", definition: "PRIMARY KEY (id)" },
+            { name: "orders_customer_id_fkey", type: "f", typeLabel: "Foreign key", definition: "FOREIGN KEY (customer_id) REFERENCES public.customers(id)" },
+          ],
+        };
+      }
       return {
         table,
         columns: [
           { name: "id", type: "bigint", baseType: "int8", notNull: true, default: null, position: 1, identity: true, generated: false, comment: null, isPk: true, fk: null },
-          { name: "nombre", type: "text", baseType: "text", notNull: true, default: null, position: 2, identity: false, generated: false, comment: "Nombre completo", isPk: false, fk: null },
-          { name: "correo", type: "character varying(160)", baseType: "varchar", notNull: true, default: null, position: 3, identity: false, generated: false, comment: null, isPk: false, fk: null },
-          { name: "activo", type: "boolean", baseType: "bool", notNull: true, default: "true", position: 4, identity: false, generated: false, comment: null, isPk: false, fk: null },
-          { name: "creado_en", type: "timestamp with time zone", baseType: "timestamptz", notNull: true, default: "now()", position: 5, identity: false, generated: false, comment: null, isPk: false, fk: null },
+          { name: "full_name", type: "text", baseType: "text", notNull: true, default: null, position: 2, identity: false, generated: false, comment: "Full name", isPk: false, fk: null },
+          { name: "email", type: "character varying(160)", baseType: "varchar", notNull: true, default: null, position: 3, identity: false, generated: false, comment: null, isPk: false, fk: null },
+          { name: "active", type: "boolean", baseType: "bool", notNull: true, default: "true", position: 4, identity: false, generated: false, comment: null, isPk: false, fk: null },
+          { name: "created_at", type: "timestamp with time zone", baseType: "timestamptz", notNull: true, default: "now()", position: 5, identity: false, generated: false, comment: null, isPk: false, fk: null },
         ],
         indexes: [
           { name: `${table.name}_pkey`, definition: `CREATE UNIQUE INDEX ${table.name}_pkey ON ${table.schema}.${table.name} USING btree (id)`, unique: true, primary: true, sizeBytes: 65536 },
         ],
         constraints: [
-          { name: `${table.name}_pkey`, type: "p", typeLabel: "Llave primaria", definition: "PRIMARY KEY (id)" },
+          { name: `${table.name}_pkey`, type: "p", typeLabel: "Primary key", definition: "PRIMARY KEY (id)" },
         ],
       };
     }
@@ -302,29 +323,69 @@ export const api = {
     includeCtid: boolean;
   }): Promise<BrowseResponse> {
     if (!isTauriRuntime()) {
+      if (params.table === "orders") {
+        const orderRows: (string | null)[][] = [
+          ["1042", "1", "paid", "284.50", "web", "2026-12-24 14:22:18+00"],
+          ["1041", "3", "shipped", "129.00", "mobile", "2026-12-24 11:05:44+00"],
+          ["1040", "2", "paid", "540.00", "web", "2026-12-23 19:48:02+00"],
+          ["1039", "5", "pending", "76.25", "api", "2026-12-23 16:12:39+00"],
+          ["1038", "1", "shipped", "312.80", "web", "2026-12-23 09:30:11+00"],
+          ["1037", "4", "paid", "98.00", "mobile", "2026-12-22 21:14:07+00"],
+          ["1036", "7", "refunded", "210.40", "web", "2026-12-22 15:02:55+00"],
+          ["1035", "6", "paid", "645.00", "api", "2026-12-21 18:41:23+00"],
+          ["1034", "2", "shipped", "184.90", "web", "2026-12-21 13:20:06+00"],
+          ["1033", "8", "paid", "419.00", "mobile", "2026-12-20 10:55:31+00"],
+        ];
+        return {
+          result: {
+            columns: [
+              { name: "id", type: "bigint" },
+              { name: "customer_id", type: "bigint" },
+              { name: "status", type: "varchar" },
+              { name: "total", type: "numeric" },
+              { name: "channel", type: "varchar" },
+              { name: "created_at", type: "timestamptz" },
+            ],
+            rows: orderRows,
+            truncated: false,
+            updateCount: -1,
+            statements: 1,
+            millis: 14,
+            notices: [],
+          },
+          totalCount: 8420,
+          previewSql: `SELECT * FROM ${params.schema}.${params.table} LIMIT ${params.limit} OFFSET ${params.offset};`,
+          hasCtid: false,
+        };
+      }
+      const customerRows: (string | null)[][] = [
+        ["1", "Alex Rivera", "alex@example.com", "true", "2026-11-12 10:14:22+00"],
+        ["2", "Sam Patel", "sam@example.com", "true", "2026-11-15 16:42:01+00"],
+        ["3", "Jordan Lee", "jordan@example.com", "false", "2026-11-28 09:05:11+00"],
+        ["4", "Casey Kim", null, "true", "2026-12-01 18:20:45+00"],
+        ["5", "Morgan Ellis", "morgan@example.com", "true", "2026-12-04 12:31:09+00"],
+        ["6", "Taylor Brooks", "taylor@example.com", "true", "2026-12-08 08:17:52+00"],
+        ["7", "Riley Chen", "riley@example.com", "false", "2026-12-11 15:49:03+00"],
+        ["8", "Avery Diaz", "avery@example.com", "true", "2026-12-15 19:02:27+00"],
+      ];
       return {
         result: {
           columns: [
             { name: "id", type: "bigint" },
-            { name: "nombre", type: "text" },
-            { name: "correo", type: "varchar" },
-            { name: "activo", type: "boolean" },
-            { name: "creado_en", type: "timestamptz" },
+            { name: "full_name", type: "text" },
+            { name: "email", type: "varchar" },
+            { name: "active", type: "boolean" },
+            { name: "created_at", type: "timestamptz" },
           ],
-          rows: [
-            ["1", "Alex Rivera", "alex@example.com", "true", "2026-11-12 10:14:22+00"],
-            ["2", "Sam Patel", "sam@example.com", "true", "2026-11-15 16:42:01+00"],
-            ["3", "Jordan Lee", "jordan@example.com", "false", "2026-11-28 09:05:11+00"],
-            ["4", "Casey Kim", null, "true", "2026-12-01 18:20:45+00"],
-          ],
+          rows: customerRows,
           truncated: false,
           updateCount: -1,
           statements: 1,
           millis: 12,
           notices: [],
         },
-        totalCount: 4,
-        previewSql: `SELECT * FROM ${params.table} LIMIT ${params.limit} OFFSET ${params.offset};`,
+        totalCount: 1248,
+        previewSql: `SELECT * FROM ${params.schema}.${params.table} LIMIT ${params.limit} OFFSET ${params.offset};`,
         hasCtid: false,
       };
     }
@@ -341,21 +402,26 @@ export const api = {
         millis: 18,
         timestamp: Date.now(),
         ok: true,
-        rows: 2,
+        rows: 5,
       });
       localStorage.setItem(DEMO_STORAGE_HIST, JSON.stringify(hist.slice(0, 100)));
       return {
         columns: [
-          { name: "id", type: "bigint" },
-          { name: "nombre", type: "text" },
-          { name: "total", type: "numeric" },
+          { name: "customer_id", type: "bigint" },
+          { name: "full_name", type: "text" },
+          { name: "orders_count", type: "bigint" },
+          { name: "total_spent", type: "numeric" },
+          { name: "last_order", type: "timestamptz" },
         ],
         rows: [
-          ["1", "Ana Morales", "1420.50"],
-          ["2", "Carlos Vega", "890.00"],
+          ["1", "Alex Rivera", "14", "1842.50", "2026-12-24 14:22:18+00"],
+          ["2", "Sam Patel", "11", "1420.00", "2026-12-23 19:48:02+00"],
+          ["6", "Taylor Brooks", "9", "1198.40", "2026-12-21 18:41:23+00"],
+          ["8", "Avery Diaz", "7", "890.00", "2026-12-20 10:55:31+00"],
+          ["4", "Casey Kim", "5", "540.25", "2026-12-22 21:14:07+00"],
         ],
         truncated: false,
-        updateCount: 2,
+        updateCount: -1,
         statements: 1,
         millis: 18,
         notices: [],
@@ -435,22 +501,22 @@ export const api = {
     sessionId?: string | null,
   ): Promise<RefIn[]> {
     if (!isTauriRuntime()) {
-      if (table === "clientes") {
+      if (table === "customers") {
         return [
           {
-            constraint: "pedidos_cliente_id_fkey",
+            constraint: "orders_customer_id_fkey",
             schema: "public",
-            table: "pedidos",
-            column: "cliente_id",
+            table: "orders",
+            column: "customer_id",
             type: "bigint",
             refColumn: refColumn || "id",
             count: refValue ? 14 : null,
           },
           {
-            constraint: "eventos_cliente_id_fkey",
-            schema: "auditoria",
-            table: "eventos",
-            column: "cliente_id",
+            constraint: "events_customer_id_fkey",
+            schema: "audit",
+            table: "events",
+            column: "customer_id",
             type: "bigint",
             refColumn: refColumn || "id",
             count: refValue ? 6 : null,
@@ -500,12 +566,12 @@ export const api = {
     if (!isTauriRuntime()) {
       return {
         tables: {
-          clientes: ["id", "nombre", "correo", "activo", "creado_en"],
-          pedidos: ["id", "cliente_id", "total", "estado", "creado_en"],
-          productos: ["id", "sku", "nombre", "precio"],
+          customers: ["id", "full_name", "email", "active", "created_at"],
+          orders: ["id", "customer_id", "status", "total", "channel", "created_at"],
+          products: ["id", "sku", "name", "price"],
         },
         foreignKeys: [
-          { table: "pedidos", column: "cliente_id", refTable: "clientes", refColumn: "id" },
+          { table: "orders", column: "customer_id", refTable: "customers", refColumn: "id" },
         ],
       };
     }
@@ -518,6 +584,12 @@ export const api = {
     sessionId?: string | null,
   ): Promise<Record<string, string[]>> {
     if (!isTauriRuntime()) {
+      if (table === "orders") {
+        return {
+          status: ["paid", "shipped", "pending", "refunded"],
+          channel: ["web", "mobile", "api"],
+        };
+      }
       return {};
     }
     return invoke("column_suggestions", {

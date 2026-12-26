@@ -2,7 +2,17 @@
 
 PgSlate (`pgslate.com`) is a fast, clean, open-source PostgreSQL client for **Desktop** (Tauri + Rust + React) and **Android** (Kotlin + Jetpack Compose + Material 3).
 
-![PgSlate Desktop preview with demo data](docs/screenshots/connections-dark.png)
+![PgSlate Connections Manager (dark theme)](docs/screenshots/connections-dark.png)
+
+## Screenshots
+
+| Table Explorer & Row Inspector (Dark) | SQL Editor & Results (Dark) |
+| :---: | :---: |
+| ![PgSlate Table Explorer and Row Inspector](docs/screenshots/table-explorer-dark.png) | ![PgSlate SQL Editor and query results](docs/screenshots/sql-editor-dark.png) |
+
+### Light Theme
+
+![PgSlate Table Explorer (light theme)](docs/screenshots/table-explorer-light.png)
 
 ## Download
 
