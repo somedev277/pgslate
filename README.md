@@ -4,6 +4,15 @@ PgSlate (`pgslate.com`) is a fast, clean, open-source PostgreSQL client for **De
 
 ![PgSlate Desktop preview with demo data](docs/screenshots/connections-dark.png)
 
+## Download
+
+Prebuilt installers and APKs are published on the [Releases page](https://github.com/somedev277/pgslate/releases/latest):
+
+- **Windows (x64)**: Download `PgSlate_*_x64-setup.exe` (recommended) or `PgSlate_*_x64_en-US.msi`.
+- **Android**: Download `PgSlate-*-android.apk` (Android 8.0 / API 26+).
+
+Latest development builds are also available as artifacts in the [Actions](https://github.com/somedev277/pgslate/actions) tab.
+
 ## Features
 
 - **Connection Manager**: Organize servers in groups with encrypted import/export (`AES-256-GCM` + `PBKDF2-HMAC-SHA256`) using `.pgslate` and `.json` files (plus `postgres://` URLs).
